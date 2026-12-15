@@ -1,0 +1,229 @@
+[
+  {
+    "incident_id": "cityflow_S02_w0000",
+    "dataset": "cityflowv2",
+    "camera_id": "c006",
+    "t_start": 0.0,
+    "t_end": 1.9,
+    "incident_type": "normal_traffic",
+    "observation": "9 cross-camera tracked vehicle(s) observed in c006",
+    "stance": "supports",
+    "objects": [
+      {
+        "track_id": 1,
+        "class": "car",
+        "bbox": [
+          515.5,
+          743.8,
+          784.8,
+          1014.7
+        ]
+      },
+      {
+        "track_id": 2,
+        "class": "car",
+        "bbox": [
+          594.3,
+          524.6,
+          808.7,
+          744.0
+        ]
+      },
+      {
+        "track_id": 3,
+        "class": "car",
+        "bbox": [
+          539.0,
+          326.8,
+          650.4,
+          419.1
+        ]
+      },
+      {
+        "track_id": 4,
+        "class": "car",
+        "bbox": [
+          679.4,
+          364.3,
+          823.7,
+          491.1
+        ]
+      },
+      {
+        "track_id": 5,
+        "class": "car",
+        "bbox": [
+          637.8,
+          256.5,
+          719.4,
+          321.8
+        ]
+      },
+      {
+        "track_id": 6,
+        "class": "car",
+        "bbox": [
+          700.2,
+          191.4,
+          779.6,
+          256.3
+        ]
+      },
+      {
+        "track_id": 7,
+        "class": "car",
+        "bbox": [
+          763.6,
+          237.3,
+          863.4,
+          332.4
+        ]
+      },
+      {
+        "track_id": 8,
+        "class": "car",
+        "bbox": [
+          28.9,
+          689.2,
+          404.9,
+          1038.6
+        ]
+      },
+      {
+        "track_id": 9,
+        "class": "car",
+        "bbox": [
+          895.6,
+          126.4,
+          934.1,
+          154.8
+        ]
+      }
+    ],
+    "confidence": 0.7722,
+    "quality": {
+      "blur": 0.2211,
+      "occlusion": 0.0115
+    },
+    "sensor_status": "ok",
+    "model": "yolo26m+bytetrack+resnet50_reid_v2+homography"
+  },
+  {
+    "incident_id": "cityflow_S02_w0000",
+    "dataset": "cityflowv2",
+    "camera_id": "c007",
+    "t_start": 0.061,
+    "t_end": 1.961,
+    "incident_type": "normal_traffic",
+    "observation": "4 cross-camera tracked vehicle(s) observed in c007",
+    "stance": "supports",
+    "objects": [
+      {
+        "track_id": 1,
+        "class": "car",
+        "bbox": [
+          260.9,
+          425.9,
+          615.5,
+          561.1
+        ]
+      },
+      {
+        "track_id": 2,
+        "class": "car",
+        "bbox": [
+          1763.1,
+          345.5,
+          1879.5,
+          486.8
+        ]
+      },
+      {
+        "track_id": 4,
+        "class": "car",
+        "bbox": [
+          1868.0,
+          333.2,
+          1904.6,
+          426.1
+        ]
+      },
+      {
+        "track_id": 8,
+        "class": "truck",
+        "bbox": [
+          1664.8,
+          301.2,
+          1816.9,
+          447.9
+        ]
+      }
+    ],
+    "confidence": 0.8514,
+    "quality": {
+      "blur": 0.1675,
+      "occlusion": 0.2496
+    },
+    "sensor_status": "ok",
+    "model": "yolo26m+bytetrack+resnet50_reid_v2+homography"
+  },
+  {
+    "incident_id": "cityflow_S02_w0000",
+    "dataset": "cityflowv2",
+    "camera_id": "c008",
+    "t_start": 0.421,
+    "t_end": 1.921,
+    "incident_type": "normal_traffic",
+    "observation": "4 cross-camera tracked vehicle(s) observed in c008",
+    "stance": "supports",
+    "objects": [
+      {
+        "track_id": 1,
+        "class": "car",
+        "bbox": [
+          1304.7,
+          769.3,
+          1920.0,
+          1034.1
+        ]
+      },
+      {
+        "track_id": 2,
+        "class": "car",
+        "bbox": [
+          106.2,
+          686.9,
+          324.3,
+          992.8
+        ]
+      },
+      {
+        "track_id": 8,
+        "class": "truck",
+        "bbox": [
+          1100.8,
+          852.1,
+          1920.0,
+          1076.7
+        ]
+      },
+      {
+        "track_id": 56,
+        "class": "car",
+        "bbox": [
+          1673.8,
+          407.6,
+          1810.5,
+          533.2
+        ]
+      }
+    ],
+    "confidence": 0.8749,
+    "quality": {
+      "blur": 0.1695,
+      "occlusion": 0.125
+    },
+    "sensor_status": "ok",
+    "model": "yolo26m+bytetrack+resnet50_reid_v2+homography"
+  }
+]
