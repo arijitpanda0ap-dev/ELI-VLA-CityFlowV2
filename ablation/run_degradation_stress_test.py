@@ -81,6 +81,26 @@ def apply_degradation(crop_rgb: np.ndarray, mode: str, rng: np.random.Generator)
         kernel = np.zeros((k, k), dtype=np.float32)
         kernel[k // 2, :] = 1.0 / k
         return cv2.filter2D(crop_rgb, -1, kernel)
+    elif mode == "rain":
+        h, w = crop_rgb.shape[:2]
+        # Overcast wet-weather contrast drop + light atmospheric mist
+        mist = np.full_like(crop_rgb, 185, dtype=np.uint8)
+        wet = cv2.addWeighted(crop_rgb, 0.72, mist, 0.28, -10.0)
+        # Translucent slanted rain streaks scaled to vehicle crop size
+        streaks = np.zeros((h, w), dtype=np.float32)
+        n_drops = max(12, int((h * w) / 220))
+        length = max(4, int(0.14 * min(h, w)))
+        slant = max(1, int(0.25 * length))
+        xs = rng.integers(0, max(1, w), size=n_drops)
+        ys = rng.integers(0, max(1, h), size=n_drops)
+        for x0, y0 in zip(xs, ys):
+            x1 = int(np.clip(x0 + slant, 0, w - 1))
+            y1 = int(np.clip(y0 + length, 0, h - 1))
+            cv2.line(streaks, (int(x0), int(y0)), (x1, y1), 220.0, 1, lineType=cv2.LINE_AA)
+        streaks = cv2.GaussianBlur(streaks, (3, 3), 1.0)
+        streak_rgb = np.repeat(streaks[:, :, None], 3, axis=2)
+        rainy = np.clip(wet.astype(np.float32) * 0.88 + streak_rgb * 0.35, 0, 255).astype(np.uint8)
+        return cv2.GaussianBlur(rainy, (5, 5), 1.1)
     elif mode == "fog":
         haze = np.full_like(crop_rgb, 215, dtype=np.uint8)
         fogged = cv2.addWeighted(crop_rgb, 0.40, haze, 0.60, 0)
@@ -223,7 +243,6 @@ def evaluate_condition(name, cam_ids, track_ids, embs, track_blurs, tracks, gts,
         eff_tracks[cam] = df
 
     # Run Homography + Re-ID Hungarian matching
-    cam_to_indices = {c: np.where(cam_ids == c)[0] for c in CAMS}
     candidate_edges = []
     for (c1, c2), (idx1, idx2, gps_mat, ovlp_mat) in base_gps_mats.items():
         reid_mat = 1.0 - (embs[idx1] @ embs[idx2].T)
@@ -278,6 +297,7 @@ def evaluate_condition(name, cam_ids, track_ids, embs, track_blurs, tracks, gts,
         assoc_conf = float(np.clip(0.6 * (1.0 - cost_val) + 0.4 * min(margin / 0.3, 1.0), 0.0, 1.0))
         edge_uncertainties.append(1.0 - assoc_conf)
     mean_assoc_u = float(np.mean(edge_uncertainties)) if edge_uncertainties else 1.0
+
     # Combine visual blur + association uncertainty + dropout rate into overall perception uncertainty
     mean_blur = float(np.mean(track_blurs))
     sensor_risk = float(np.clip(0.45 * mean_blur + 0.35 * mean_assoc_u + 0.20 * dropout_rate, 0.0, 1.0))
@@ -326,7 +346,7 @@ def evaluate_condition(name, cam_ids, track_ids, embs, track_blurs, tracks, gts,
 
 def plot_degradation_results(df: pd.DataFrame):
     plt.rcParams.update({"font.size": 10.5, "axes.grid": True, "grid.alpha": 0.3})
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 4.9), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 5.1), dpi=300)
 
     x = np.arange(len(df))
     labels = df["condition"].tolist()
@@ -343,15 +363,22 @@ def plot_degradation_results(df: pd.DataFrame):
     ax1.legend(loc="upper right", frameon=True)
     for bar in list(b1) + list(b2):
         h = bar.get_height()
-        ax1.annotate(f"{h:.1f}", (bar.get_x() + bar.get_width() / 2, h),
-                     ha="center", va="bottom", fontsize=8.5, xytext=(0, 2), textcoords="offset points")
+        ax1.annotate(
+            f"{h:.1f}",
+            (bar.get_x() + bar.get_width() / 2, h),
+            ha="center",
+            va="bottom",
+            fontsize=8.5,
+            xytext=(0, 2),
+            textcoords="offset points",
+        )
 
     # Right panel: Uncertainty & Quality Risk Response (Proving EVI-VLA Early Warning)
-    ax2.plot(x, df["mean_blur"], "o-", linewidth=2.3, color="#d62728", label="Visual Blur Risk (0–1)")
-    ax2.plot(x, df["assoc_uncertainty"], "s--", linewidth=2.2, color="#ff7f0e", label="Association Uncertainty (0–1)")
+    ax2.plot(x, df["mean_blur"], "o-", linewidth=2.3, color="#d62728", label="Visual Blur Risk (0-1)")
+    ax2.plot(x, df["assoc_uncertainty"], "s--", linewidth=2.2, color="#ff7f0e", label="Association Uncertainty (0-1)")
     ax2.plot(x, df["perception_uncertainty"], "^-", linewidth=2.5, color="#9467bd", label="Combined Perception Uncertainty")
     ax2.set_title("Uncertainty Signal Response Under Degradation", fontweight="bold")
-    ax2.set_ylabel("Uncertainty / Risk Score (0–1)")
+    ax2.set_ylabel("Uncertainty / Risk Score (0-1)")
     ax2.set_xticks(x)
     ax2.set_xticklabels(labels, rotation=22, ha="right")
     ax2.set_ylim(0, 1.05)
@@ -370,7 +397,6 @@ def main():
 
     # 1. Load tracks, GPS projections, GT, and extract clean crops ONCE into RAM
     tracks, gts, track_gps = {}, {}, {}
-    track_keys = []          # list of (cam, tid)
     track_crops_clean = {}   # (cam, tid) -> list of RGB crops
 
     for cam in CAMS:
@@ -406,8 +432,9 @@ def main():
                         track_crops_clean.setdefault((cam, tid), []).append(crop_rgb)
         cap.release()
         gts[cam] = pd.read_csv(
-            S02_DIR / cam / "gt" / "gt.txt", header=None,
-            names=["frame", "id", "x", "y", "w", "h", "conf", "wx", "wy", "wz"]
+            S02_DIR / cam / "gt" / "gt.txt",
+            header=None,
+            names=["frame", "id", "x", "y", "w", "h", "conf", "wx", "wy", "wz"],
         )
         print(f"{cam}: cached clean crops for {sum(1 for k in track_crops_clean if k[0] == cam)} tracklets.")
 
@@ -454,7 +481,7 @@ def main():
             blurs[tidx] = float(np.mean(blur_by_t[tidx]))
         return embs, blurs
 
-    # 2. Evaluate all 6 conditions
+    # 2. Evaluate all 7 conditions (Section 11 full camera degradation matrix)
     clean_embs, clean_blurs = build_embs_and_blurs("normal")
 
     test_plan = [
@@ -462,6 +489,7 @@ def main():
         ("10% Cam Dropout",   "normal",      0.10),
         ("30% Cam Dropout",   "normal",      0.30),
         ("Motion Blur",       "motion_blur", 0.00),
+        ("Rain",              "rain",        0.00),
         ("Fog / Haze",        "fog",         0.00),
         ("Darkness (Night)",  "darkness",    0.00),
     ]
