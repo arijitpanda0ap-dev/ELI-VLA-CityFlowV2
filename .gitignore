@@ -1,0 +1,29 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Model weights & checkpoints (host on Google Drive / Hugging Face)
+*.pth
+*.pt
+*.onnx
+*.safetensors
+checkpoints/
+
+# Large intermediate binary feature dumps & raw data
+*.npz
+*.npy
+*.avi
+*.mp4
+*.mkv
+datasets/
+*.zip
+
+# IDE & OS clutter
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

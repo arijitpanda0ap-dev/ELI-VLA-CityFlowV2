@@ -1,0 +1,68 @@
+experiment_group: cityflowv2_s02_perception_mtmc
+dataset:
+  name: CityFlowV2
+  benchmark: AI City Challenge 2022 Track 1 (MTMC Tracking)
+  scene: S02
+  split: validation
+  cameras: [c006, c007, c008, c009]
+  fps: 10
+  data_root: D:/AICity22_Track1_MTMC_Tracking/validation/S02
+  role_boundary: "Tracking, cross-camera Re-ID, and quality/uncertainty only (no incident labels)"
+
+reid_training:
+  dataset: CityFlowV2-ReID (AI City Challenge 2021 Track 2)
+  data_root: D:/AICity21_Track2_ReID/AIC21_Track2_ReID
+  architecture: ResNet50_last_stride_1_BNNeck_2048
+  seed: 42
+  v1_checkpoint: checkpoints/reid_resnet50_cityflow.pth
+  v1_params:
+    img_size: [256, 256]
+    epochs: 15
+    p_ids: 16
+    k_imgs: 4
+    batch_size: 64
+    lr: 3.5e-4
+    optimizer: AdamW
+    weight_decay: 5.0e-4
+    triplet_margin: 0.3
+    label_smoothing: 0.1
+  v2_checkpoint: checkpoints/reid_resnet50_cityflow_v2.pth
+  v2_params:
+    img_size: [224, 224]
+    epochs: "<fill from reid/train_reid_v2.py>"
+    lr: "<fill from reid/train_reid_v2.py>"
+
+tracking_and_association:
+  detector: yolo26m.pt
+  tracker: ByteTrack
+  samples_per_track: 8
+  batch_size: 64
+  max_gps_dist_meters: 18.0
+  max_reid_cosine_dist: 0.75
+  cost_weights:
+    gps_homography: 0.55
+    reid_appearance: 0.45
+  time_sync_tolerance_sec: 0.15
+  min_sync_observations: 3
+  min_cameras_for_global_id: 2
+  random_seed: 42
+
+quality_and_uncertainty:
+  window_sec: 2.0
+  blur_crop_resize: [128, 128]
+  blur_laplacian_scale: 350.0
+  edge_truncation_penalty: 0.25
+  evidence_degraded_blur_thresh: 0.70
+  evidence_degraded_occ_thresh: 0.50
+  stress_test_degraded_blur_thresh: 0.65
+  stress_test_degraded_dropout_thresh: 0.25
+  perception_uncertainty_weights:
+    blur: 0.45
+    assoc_uncertainty: 0.35
+    dropout_or_occlusion: 0.20
+  action_gate_sensor_quality_formula: "1.0 - 0.5 * (blur + occlusion)"
+
+hardware:
+  device: "Intel Arc GPU (PyTorch xpu:0)"
+  os: Windows
+  python: "3.10"
