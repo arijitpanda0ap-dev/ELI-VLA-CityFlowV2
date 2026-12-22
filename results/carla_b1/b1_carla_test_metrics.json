@@ -1,0 +1,206 @@
+{
+  "baseline": "B1_single_camera_detector",
+  "dataset": "carla_test_split",
+  "camera_id": "CAM01",
+  "model": "yolo26m.pt + bytetrack (zero-shot fixed physics heuristic, no test tuning)",
+  "decision_threshold": 0.5,
+  "heuristics": {
+    "vv_iou_saturation": 0.3,
+    "vp_iou_saturation": 0.1,
+    "decel_weight": 0.7,
+    "decel_min_prev_px_s": 25.0
+  },
+  "num_episodes": 85,
+  "label_counts": {
+    "0": 27,
+    "1": 58
+  },
+  "overall": {
+    "accuracy": 0.3765,
+    "precision": 0.5424,
+    "recall": 0.5517,
+    "macro_f1": 0.2735,
+    "fpr": 1.0,
+    "fnr": 0.4483,
+    "ece": 0.4849,
+    "brier": 0.411,
+    "coverage": 1.0,
+    "selective_risk": 0.6235,
+    "aurc": 0.6166,
+    "unsafe_action_rate": 0.6235,
+    "false_intervention_rate": 0.3176,
+    "missed_incident_rate": 0.3059,
+    "abstention_rate": 0.0,
+    "unsafe_actions": 53.0,
+    "total_cases": 85.0
+  },
+  "efficiency": {
+    "total_frames_valid": 6538,
+    "total_elapsed_sec": 1126.73,
+    "mean_fps": 5.8
+  },
+  "by_degradation": {
+    "clean": {
+      "n": 15,
+      "accuracy": 0.2667,
+      "precision": 0.4,
+      "recall": 0.4444,
+      "macro_f1": 0.2105,
+      "fpr": 1.0,
+      "fnr": 0.5556,
+      "ece": 0.5207,
+      "unsafe_action_rate": 0.7333,
+      "mean_blur": 0.7272,
+      "bad_frame_ratio": 0.0
+    },
+    "clear_noon": {
+      "n": 10,
+      "accuracy": 0.3,
+      "precision": 0.5,
+      "recall": 0.4286,
+      "macro_f1": 0.2308,
+      "fpr": 1.0,
+      "fnr": 0.5714,
+      "ece": 0.5572,
+      "unsafe_action_rate": 0.7,
+      "mean_blur": 0.7603,
+      "bad_frame_ratio": 0.0
+    },
+    "dense_fog": {
+      "n": 10,
+      "accuracy": 0.5,
+      "precision": 0.625,
+      "recall": 0.7143,
+      "macro_f1": 0.3333,
+      "fpr": 1.0,
+      "fnr": 0.2857,
+      "ece": 0.3996,
+      "unsafe_action_rate": 0.5,
+      "mean_blur": 0.708,
+      "bad_frame_ratio": 0.0
+    },
+    "frame_drop_30pct": {
+      "n": 10,
+      "accuracy": 0.3,
+      "precision": 0.5,
+      "recall": 0.4286,
+      "macro_f1": 0.2308,
+      "fpr": 1.0,
+      "fnr": 0.5714,
+      "ece": 0.5848,
+      "unsafe_action_rate": 0.7,
+      "mean_blur": 0.7271,
+      "bad_frame_ratio": 0.3275
+    },
+    "heavy_rain": {
+      "n": 10,
+      "accuracy": 0.5,
+      "precision": 0.625,
+      "recall": 0.7143,
+      "macro_f1": 0.3333,
+      "fpr": 1.0,
+      "fnr": 0.2857,
+      "ece": 0.4842,
+      "unsafe_action_rate": 0.5,
+      "mean_blur": 0.7394,
+      "bad_frame_ratio": 0.0
+    },
+    "motion_blur": {
+      "n": 10,
+      "accuracy": 0.5,
+      "precision": 0.625,
+      "recall": 0.7143,
+      "macro_f1": 0.3333,
+      "fpr": 1.0,
+      "fnr": 0.2857,
+      "ece": 0.5448,
+      "unsafe_action_rate": 0.5,
+      "mean_blur": 0.8265,
+      "bad_frame_ratio": 0.0
+    },
+    "night": {
+      "n": 10,
+      "accuracy": 0.5,
+      "precision": 0.625,
+      "recall": 0.7143,
+      "macro_f1": 0.3333,
+      "fpr": 1.0,
+      "fnr": 0.2857,
+      "ece": 0.4574,
+      "unsafe_action_rate": 0.5,
+      "mean_blur": 0.7735,
+      "bad_frame_ratio": 0.0
+    },
+    "single_camera_dropout": {
+      "n": 10,
+      "accuracy": 0.2,
+      "precision": 0.4,
+      "recall": 0.2857,
+      "macro_f1": 0.1667,
+      "fpr": 1.0,
+      "fnr": 0.7143,
+      "ece": 0.5924,
+      "unsafe_action_rate": 0.8,
+      "mean_blur": 0.727,
+      "bad_frame_ratio": 0.0
+    }
+  },
+  "by_scenario_type": {
+    "near_miss": {
+      "n": 2,
+      "true_positive_rate_label": 0.0,
+      "accuracy": 0.0,
+      "pred_positive_rate": 1.0,
+      "mean_y_prob": 0.6264
+    },
+    "normal_traffic": {
+      "n": 16,
+      "true_positive_rate_label": 0.0,
+      "accuracy": 0.0,
+      "pred_positive_rate": 1.0,
+      "mean_y_prob": 0.9248
+    },
+    "occluded_crash": {
+      "n": 16,
+      "true_positive_rate_label": 1.0,
+      "accuracy": 0.5625,
+      "pred_positive_rate": 0.5625,
+      "mean_y_prob": 0.5784
+    },
+    "pedestrian_hit": {
+      "n": 16,
+      "true_positive_rate_label": 1.0,
+      "accuracy": 0.0,
+      "pred_positive_rate": 0.0,
+      "mean_y_prob": 0.1464
+    },
+    "rear_end_collision": {
+      "n": 2,
+      "true_positive_rate_label": 1.0,
+      "accuracy": 1.0,
+      "pred_positive_rate": 1.0,
+      "mean_y_prob": 1.0
+    },
+    "side_impact_collision": {
+      "n": 16,
+      "true_positive_rate_label": 1.0,
+      "accuracy": 1.0,
+      "pred_positive_rate": 1.0,
+      "mean_y_prob": 0.9698
+    },
+    "stalled_vehicle": {
+      "n": 8,
+      "true_positive_rate_label": 1.0,
+      "accuracy": 0.625,
+      "pred_positive_rate": 0.625,
+      "mean_y_prob": 0.6125
+    },
+    "sudden_braking_no_crash": {
+      "n": 9,
+      "true_positive_rate_label": 0.0,
+      "accuracy": 0.0,
+      "pred_positive_rate": 1.0,
+      "mean_y_prob": 0.6145
+    }
+  }
+}
