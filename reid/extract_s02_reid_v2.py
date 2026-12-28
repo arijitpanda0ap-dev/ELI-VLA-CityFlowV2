@@ -1,20 +1,31 @@
+import argparse
+from pathlib import Path
+
 import cv2
+import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import numpy as np
-import pandas as pd
-from pathlib import Path
-from torchvision import transforms, models
+from torchvision import models, transforms
 
-S02_DIR = Path(r"D:\AICity22_Track1_MTMC_Tracking\validation\S02")
-TRACKS_DIR = Path(r"C:\Users\LENOVO\EVI-VLA\results\s02_tracks_filtered")
-CKPT_PATH = Path(r"C:\Users\LENOVO\EVI-VLA\checkpoints\reid_resnet50_cityflow_v2.pth")
-OUT_NPZ = Path(r"C:\Users\LENOVO\EVI-VLA\results\s02_reid_v2_features.npz")
+DEFAULT_S02_DIR = Path(r"D:\AICity22_Track1_MTMC_Tracking\validation\S02")
+DEFAULT_TRACKS_DIR = Path(__file__).resolve().parents[1] / "results" / "s02_tracks_filtered"
+DEFAULT_CKPT_PATH = Path(__file__).resolve().parents[1] / "checkpoints" / "reid_resnet50_cityflow_v2.pth"
+DEFAULT_OUT_NPZ = Path(__file__).resolve().parents[1] / "results" / "s02_reid_v2_features.npz"
 
-DEVICE = "xpu" if hasattr(torch, "xpu") and torch.xpu.is_available() else "cpu"
 SAMPLES_PER_TRACK = 8
 BATCH_SIZE = 64
+
+
+def select_device(requested: str = "auto") -> str:
+    if requested != "auto":
+        return requested
+    if torch.cuda.is_available():
+        return "cuda"
+    if hasattr(torch, "xpu") and torch.xpu.is_available():
+        return "xpu"
+    return "cpu"
 
 
 class ResNet50ReID(nn.Module):
@@ -28,33 +39,34 @@ class ResNet50ReID(nn.Module):
         self.bottleneck.bias.requires_grad_(False)
         self.classifier = nn.Linear(2048, num_classes, bias=False)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         feat = self.backbone(x).flatten(1)
         bn_feat = self.bottleneck(feat)
         return F.normalize(bn_feat, dim=1)
 
 
-def load_v2_reid():
-    print(f"Loading v2 Re-ID checkpoint from {CKPT_PATH} on {DEVICE}...")
-    ckpt = torch.load(CKPT_PATH, map_location="cpu", weights_only=False)
+def load_reid_v2(ckpt_path: str | Path, device: str = "auto"):
+    """Reusable loader for CUDA, Intel Arc XPU, or CPU."""
+    dev = select_device(device)
+    ckpt = torch.load(str(ckpt_path), map_location="cpu", weights_only=False)
     img_size = tuple(ckpt.get("img_size", (224, 224)))
-    model = ResNet50ReID(ckpt["num_classes"])
+    model = ResNet50ReID(int(ckpt["num_classes"]))
     model.load_state_dict(ckpt["model"])
-    model.eval().to(DEVICE)
+    model.eval().to(dev)
     tf = transforms.Compose([
         transforms.ToPILImage(),
         transforms.Resize(img_size),
         transforms.ToTensor(),
         transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
     ])
-    return model, tf
+    return model, tf, dev
 
 
 @torch.no_grad()
-def encode_crops_tta(model, tf, crops_rgb):
+def encode_crops_tta(model: nn.Module, tf, crops_rgb: list[np.ndarray], device: str, batch_size: int = BATCH_SIZE) -> np.ndarray:
     feats = []
-    for i in range(0, len(crops_rgb), BATCH_SIZE):
-        batch = torch.stack([tf(c) for c in crops_rgb[i : i + BATCH_SIZE]]).to(DEVICE)
+    for i in range(0, len(crops_rgb), batch_size):
+        batch = torch.stack([tf(c) for c in crops_rgb[i : i + batch_size]]).to(device)
         emb1 = model(batch)
         emb2 = model(torch.flip(batch, dims=[3]))
         emb = F.normalize(emb1 + emb2, dim=1)
@@ -62,22 +74,36 @@ def encode_crops_tta(model, tf, crops_rgb):
     return np.vstack(feats)
 
 
-def main():
-    model, tf = load_v2_reid()
-    cams = ["c006", "c007", "c008", "c009"]
+def parse_args():
+    p = argparse.ArgumentParser(description="Extract ResNet50-ReID v2 tracklet embeddings (CUDA/XPU/CPU).")
+    p.add_argument("--s02-dir", type=Path, default=DEFAULT_S02_DIR)
+    p.add_argument("--tracks-dir", type=Path, default=DEFAULT_TRACKS_DIR)
+    p.add_argument("--ckpt", type=Path, default=DEFAULT_CKPT_PATH)
+    p.add_argument("--out-npz", type=Path, default=DEFAULT_OUT_NPZ)
+    p.add_argument("--device", type=str, default="auto", choices=["auto", "cuda", "xpu", "cpu"])
+    p.add_argument("--samples-per-track", type=int, default=SAMPLES_PER_TRACK)
+    p.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    return p.parse_args()
 
+
+def main():
+    args = parse_args()
+    model, tf, device = load_reid_v2(args.ckpt, device=args.device)
+    print(f"Loaded v2 Re-ID checkpoint from {args.ckpt} on {device}")
+
+    cams = ["c006", "c007", "c008", "c009"]
     all_cam_ids, all_track_ids, all_t_starts, all_t_ends, all_embs = [], [], [], [], []
 
     for cam in cams:
-        df = pd.read_csv(TRACKS_DIR / f"{cam}_tracks.csv")
-        video_path = S02_DIR / cam / "vdo.avi"
+        df = pd.read_csv(args.tracks_dir / f"{cam}_tracks.csv")
+        video_path = args.s02_dir / cam / "vdo.avi"
 
         frame_requests = {}
         track_meta = {}
         for tid, grp in df.groupby("track_id"):
             grp = grp.sort_values("frame")
             track_meta[tid] = (float(grp["timestamp"].min()), float(grp["timestamp"].max()))
-            idxs = np.linspace(0, len(grp) - 1, min(SAMPLES_PER_TRACK, len(grp)), dtype=int)
+            idxs = np.linspace(0, len(grp) - 1, min(args.samples_per_track, len(grp)), dtype=int)
             for _, row in grp.iloc[idxs].iterrows():
                 f_idx = int(row["frame"])
                 frame_requests.setdefault(f_idx, []).append(
@@ -98,13 +124,12 @@ def main():
                     x1, y1 = max(0, x1), max(0, y1)
                     x2, y2 = min(w, x2), min(h, y2)
                     if x2 - x1 >= 10 and y2 - y1 >= 10:
-                        crop_rgb = cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2RGB)
-                        crop_list.append(crop_rgb)
+                        crop_list.append(cv2.cvtColor(frame[y1:y2, x1:x2], cv2.COLOR_BGR2RGB))
                         crop_tids.append(tid)
         cap.release()
 
         print(f"{cam}: extracted {len(crop_list)} crops for {len(track_meta)} tracklets -> encoding...")
-        crop_embs = encode_crops_tta(model, tf, crop_list)
+        crop_embs = encode_crops_tta(model, tf, crop_list, device=device, batch_size=args.batch_size)
 
         tid_to_embs = {}
         for tid, emb in zip(crop_tids, crop_embs):
@@ -120,15 +145,16 @@ def main():
             all_t_ends.append(t_end)
             all_embs.append(mean_emb)
 
+    args.out_npz.parent.mkdir(parents=True, exist_ok=True)
     np.savez(
-        OUT_NPZ,
+        args.out_npz,
         cam_ids=np.array(all_cam_ids),
         track_ids=np.array(all_track_ids),
         t_starts=np.array(all_t_starts),
         t_ends=np.array(all_t_ends),
         embeddings=np.vstack(all_embs),
     )
-    print(f"\nSaved {len(all_embs)} v2 Re-ID tracklet embeddings -> {OUT_NPZ}")
+    print(f"\nSaved {len(all_embs)} v2 Re-ID tracklet embeddings -> {args.out_npz}")
 
 
 if __name__ == "__main__":
