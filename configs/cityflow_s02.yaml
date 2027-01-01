@@ -66,3 +66,28 @@ hardware:
   device: "Intel Arc GPU (PyTorch xpu:0)"
   os: Windows
   python: "3.10"
+reid_v3_training:
+  checkpoint: checkpoints/reid_resnet50_cityflow_veri_v3.pth
+  script: reid/train_reid_v3.py
+  datasets:
+    - CityFlowV2-ReID (440 IDs, 52717 images)
+    - VeRi-776 (575 IDs parsed from train_label.xml, 37746 images)
+  total_unique_ids: 1015
+  total_training_images: 90463
+  warm_start_from: checkpoints/reid_resnet50_cityflow_v2.pth
+  img_size: [224, 224]
+  epochs: 10
+  passes_per_epoch: 3
+  batches_per_epoch: 189
+  batch_size: 64
+  lr_body: 0.00025
+  lr_head: 0.0005
+  precision: bf16
+  triplet_loss: unit_sphere_normalized_batch_hard
+  degradation_augmentation:
+    night: 0.20
+    motion_blur: 0.15
+    haze: 0.10
+  s02_eval_thresholds:
+    fixed_v2_comparable: 0.75
+    calibrated_v3: 0.80
